@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         // STEP 1: Configure App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
 
-        enableEdgeToEdge()
+        runCatching { enableEdgeToEdge() }
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()

@@ -99,7 +99,7 @@ class SonicRadarViewModel(application: Application) : AndroidViewModel(applicati
     private val _loadedLocalName = MutableStateFlow<String?>(null)
     val loadedLocalName: StateFlow<String?> = _loadedLocalName.asStateFlow()
 
-    private val _hardwareDisplay = MutableStateFlow(DisplayRefreshController.queryDisplayInfo(context))
+    private val _hardwareDisplay = MutableStateFlow(HardwareDisplayInfo())
     val hardwareDisplay: StateFlow<HardwareDisplayInfo> = _hardwareDisplay.asStateFlow()
 
     private val _cacheNotice = MutableStateFlow<String?>(null)
@@ -148,10 +148,12 @@ class SonicRadarViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun refreshDisplayCapabilities(activity: Activity) {
-        _hardwareDisplay.value = DisplayRefreshController.applyRefreshRate(
+        DisplayRefreshController.applyRefreshRate(
             activity = activity,
             mode = settings.value.refreshRateMode
-        )
+        ) { updated ->
+            _hardwareDisplay.value = updated
+        }
     }
 
     fun setSpiritTheme(theme: SpiritTheme) {
@@ -173,7 +175,9 @@ class SonicRadarViewModel(application: Application) : AndroidViewModel(applicati
     fun setRefreshRateMode(activity: Activity, mode: RefreshRateMode) {
         viewModelScope.launch {
             settingsRepo.setRefreshRateMode(mode)
-            _hardwareDisplay.value = DisplayRefreshController.applyRefreshRate(activity, mode)
+            DisplayRefreshController.applyRefreshRate(activity, mode) { updated ->
+                _hardwareDisplay.value = updated
+            }
         }
     }
 

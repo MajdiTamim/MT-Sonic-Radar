@@ -1,4 +1,4 @@
-name: Build MT Sonic Radar Android APK
+name: Build MT Sonic Radar Release APK
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
 
     steps:
@@ -29,22 +29,18 @@ jobs:
             fi
           fi
 
-      - name: Provision debug.keystore for debugConfig signing
+      - name: Generate Release Signing Keystore
         run: |
-          if [ ! -f "debug.keystore" ]; then
-            if [ -f "debug.keystore.base64" ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
-            else
-              keytool -genkeypair -v \
-                -keystore debug.keystore \
-                -storepass android \
-                -alias androiddebugkey \
-                -keypass android \
-                -keyalg RSA \
-                -keysize 2048 \
-                -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
+          if [ ! -f "my-upload-key.jks" ]; then
+            keytool -genkeypair -v \
+              -keystore my-upload-key.jks \
+              -storepass MTProducts2027 \
+              -alias upload \
+              -keypass MTProducts2027 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=MT Sonic Radar,OU=MTProducts,O=Majdi Tamim,L=Unknown,ST=Unknown,C=US"
           fi
 
       - name: Setup Gradle
@@ -56,17 +52,21 @@ jobs:
             chmod +x ./gradlew
           fi
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: MTProducts2027
+          KEY_PASSWORD: MTProducts2027
         run: |
           if [ -f "./gradlew" ]; then
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew assembleRelease --no-daemon
           else
-            gradle assembleDebug --no-daemon
+            gradle assembleRelease --no-daemon
           fi
 
-      - name: Upload MT-Sonic-Radar-V1.0.apk
+      - name: Upload MT-Sonic-Radar-V1.0-Release.apk
         uses: actions/upload-artifact@v4
         with:
-          name: MT-Sonic-Radar-V1.0.apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: MT-Sonic-Radar-V1.0-Release.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
